@@ -2,16 +2,13 @@
 import datetime
 import logging
 import os
-
-import pytest
 import sys
 import threading
 import time
-
 from typing import Any, cast
 from unittest.mock import patch
 
-from conftest import skip_gitlab_ci, delete_files
+import pytest
 
 from ae.base import (
     DATE_ISO, DATE_TIME_ISO, UNSET,
@@ -21,6 +18,8 @@ from ae.paths import normalize
 # noinspection PyProtectedMember
 from ae.core import (DEBUG_LEVEL_DISABLED, DEBUG_LEVEL_VERBOSE, MAX_NUM_LOG_FILES,
                      activate_multi_threading, _deactivate_multi_threading, main_app_instance, print_out)
+
+from conftest import skip_gitlab_ci, delete_files
 
 
 from ae.console import USER_NAME_MAX_LEN, config_value_string, ConsoleApp
@@ -216,16 +215,21 @@ class TestLogging:      # more detailed logging tests are done in unit tests of 
             sub_thread = threading.Thread(target=sub_app_po)
             sub_thread.start()
             # assert thread_started_event.wait(timeout=6)
-            while not sub_printed:  # NOT ENOUGH/failing on gitlab ci with: not sub_app or not sub_app.active_log_stream
+            while not sub_printed:  # NOT ENOUGH/failing on GitLab ci with: not sub_app or not sub_app.active_log_stream
                 pass  # wait until sub-thread has called init_logging() # could freeze in PyCharm DEBUG test run?!?!?
+            # noinspection PyUnreachableCode
             print_out(mp + tst_out + "_1")
+            # noinspection PyUnreachableCode
             mai_app.po(mp + tst_out + "_2")
+            # noinspection PyUnreachableCode
             assert mai_app is main_app_instance()
+            # noinspection PyUnreachableCode
             assert mai_app.is_main_app
+            # noinspection PyUnreachableCode
             assert sub_app is not None
-            # noinspection PyUnresolvedReferences,PyUnreachableCode
+            # noinspection PyUnreachableCode
             assert not sub_app.is_main_app
-            # noinspection PyUnresolvedReferences,PyUnreachableCode
+            # noinspection PyUnreachableCode
             sub_app.init_logging()  # close sub-app log file
             # noinspection PyUnreachableCode
             sub_thread.join()
@@ -247,13 +251,62 @@ class TestLogging:      # more detailed logging tests are done in unit tests of 
             assert mp + tst_out + "_1" in contents[0]
             assert mp + tst_out + "_2" in contents[0]
 
+    @skip_gitlab_ci
+    def test_threaded_sub_app_logging_with_event(self, restore_app_env):
+        thread_started_event = threading.Event()
+
+        def sub_app_po():
+            """ sub-app thread function """
+            nonlocal sub_app
+            sub_app = ConsoleApp('test_sub_app_thread', app_name=sp)
+            sub_app.init_logging(log_file_name=sp + log_file)
+            sub_app.po(sp + tst_out)
+            thread_started_event.set()
+
+        log_file = 'test_threaded_sub_app_logging.log'
+        tst_out = 'print-out to log file'
+        mp = "MAIN_"  # main/sub-app prefixes for log file names and print-outs
+        sp = "SUB__"
+        try:
+            mai_app = ConsoleApp('test_main_app_thread', app_name=mp, multi_threading=True)
+            mai_app.init_logging(log_file_name=mp + log_file)
+            sub_app = None
+            sub_thread = threading.Thread(target=sub_app_po)
+            sub_thread.start()
+            assert thread_started_event.wait(timeout=6)
+            print_out(mp + tst_out + "_1")
+            mai_app.po(mp + tst_out + "_2")
+            assert mai_app is main_app_instance()
+            assert mai_app.is_main_app
+            # assert sub_app is not None
+            # assert isinstance(sub_app, ConsoleApp)
+            # noinspection unresolved-references
+            assert not sub_app.is_main_app
+            # noinspection unresolved-references
+            sub_app.init_logging()  # close sub-app log file
+            sub_thread.join()
+            mai_app.init_logging()  # close main-app log file
+            assert os_path_isfile(sp + log_file)
+            assert os_path_isfile(mp + log_file)
+        finally:
+            contents = delete_files(mp + log_file, ret_type='contents')
+            assert len(contents)
+            assert sp + tst_out not in contents[0]
+            assert mp + tst_out + "_1" in contents[0]
+            assert mp + tst_out + "_2" in contents[0]
+            contents = delete_files(sp + log_file, ret_type='contents')
+            assert len(contents)
+            assert sp + tst_out in contents[0]
+            assert mp + tst_out + "_1" in contents[0]
+            assert mp + tst_out + "_2" in contents[0]
+
     def test_app_instances_reset4(self):
         assert main_app_instance() is None
 
     def test_exception_log_file_flush(self, restore_app_env):
         cae = ConsoleApp('test_exception_log_file_flush')
         # cause/provoke _append_eof_and_flush_file() exceptions for coverage by passing any other non-stream object
-        # noinspection PyTypeHints,PyUnresolvedReferences
+        # noinspection PyUnresolvedReferences
         cae._append_eof_and_flush_file(cast('TextIO', None), 'invalid stream')
 
     def test_app_instances_reset_fin(self):
@@ -358,7 +411,7 @@ class TestConfigOptions:
         os.environ['AE_SYSTEMS_TEST_VAR_NAME'] = vv
         assert cae.get_variable(vn, section='aeSystems') == vv
 
-    @skip_gitlab_ci     # skip on gitlab because it does not provide user/home ~/.config folder
+    @skip_gitlab_ci     # skip on GitLab because it does not provide user/home ~/.config folder
     def test_get_variable_file_order(self, restore_app_env, config_fna_vna_vva):
         cwd_file, var_name, cwd_value = config_fna_vna_vva(file_name='test' + '.ini', var_value='cwd')
         cae = ConsoleApp('test_get_variable_file_order', app_name='test')  # not needed: additional_cfg_files=[cwd_file]
