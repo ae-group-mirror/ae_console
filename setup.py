@@ -1,5 +1,5 @@
-# THIS FILE IS EXCLUSIVELY MAINTAINED by the project aedev.project_tpls v0.3.107
-""" setup of ae namespace module portion console: console application environment. """
+# THIS FILE IS EXCLUSIVELY MAINTAINED by the project aedev.project_tpls v0.4.109
+""" setup of ae namespace /home/andi/src/ae_console portion console: . """
 import pathlib
 import sys
 from typing import Any
@@ -12,7 +12,7 @@ setup_kwargs: dict[str, Any] = {
     'author': 'AndiEcker',
     'author_email': 'aecker2@gmail.com',
     'classifiers': [
-        'Development Status :: 3 - Alpha',
+        'Development Status :: 4 - Beta',
         'Natural Language :: English',
         'Operating System :: OS Independent',
         'Programming Language :: Python',
@@ -21,19 +21,19 @@ setup_kwargs: dict[str, Any] = {
         'Topic :: Software Development :: Libraries :: Python Modules',
         'Typing :: Typed',
     ],
-    'description': 'ae namespace module portion console: console application environment',
+    'description': 'ae namespace /home/andi/src/ae_console portion console: ',
     'extras_require': {
         'dev': [
-            'aedev_project_tpls',
             'ae_ae',
+            'aedev_project_tpls',
             'anybadge',
             'flake8',
             'mypy',
             'pylint',
             'pytest',
             'pytest-cov',
-            'typing',
             'types-setuptools',
+            'typing',
         ],
         'docs': [],
         'tests': [
@@ -49,11 +49,10 @@ setup_kwargs: dict[str, Any] = {
     },
     'install_requires': [
         'ae_base',
+        'ae_literal',
         'ae_system',
         'ae_paths',
         'ae_core',
-        'ae_literal',
-        'pyjnius',
     ],
     'keywords': [
         'configuration',
@@ -79,7 +78,7 @@ setup_kwargs: dict[str, Any] = {
     },
     'python_requires': '>=3.12',
     'url': 'https://gitlab.com/ae-group/ae_console',
-    'version': '0.3.99',
+    'version': '0.4.99',
     'zip_safe': True,
 }
 

@@ -1,225 +1,7 @@
 """
-console application environment
-===============================
-
-an instance of the :class:`ConsoleApp` class is representing a python application with dynamically configurable logging,
-debugging features (inherited from :class:`~ae.core.AppBase`), command line arguments and config files and options.
-
-
-auto-collected app name, title and version
-------------------------------------------
-
-.. _app-title:
-.. _app-version:
-
-if one of the kwargs :paramref:`~ConsoleApp.app_title` or :paramref:`~ConsoleApp.app_version` is not specified in the
-init call of the :class:`ConsoleApp` class instance, then they will automatically get determined from your app main
-module: the app title from the docstring title, and the application version string from the `__version__` variable::
-
-    \"\"\" module docstring title \"\"\"
-    from ae.console import ConsoleApp
-
-    __version__ = '1.2.3'
-
-    ca = ConsoleApp()
-
-    assert ca.app_title == "module docstring title"
-    assert ca.app_version == '1.2.3'
-
-.. _app-name:
-
-:class:`ConsoleApp` also determines on instantiation the name/id of your application, if not explicitly specified in
-:paramref:`~ConsoleApp.app_name`. other application environment vars/options (like e.g., the application startup folder
-path and the current working directory path) will be automatically initialized and provided via the app instance.
-
-
-define command line arguments and options
------------------------------------------
-
-the methods :meth:`~ConsoleApp.add_argument` and :meth:`~ConsoleApp.add_option` are defining command line arguments and
-:ref:`config options <config-options>`, finally parsed/loaded by calling :meth:`~ConsoleApp.run_app`::
-
-    ca = ConsoleApp(app_title="command line arguments demo", app_version="3.6.9")
-    ca.add_argument('argument_name_or_id', help="Help text for this command line argument")
-    ca.add_option('option_name_or_id', "help text for this command line option", "default_value")
-    ...
-    ca.run_app()
-
-the values of the commend line arguments and options are determined via the methods :meth:`~ConsoleApp.get_argument` and
-:meth:`~ConsoleApp.get_option`. additional configuration values, stored in :ref:`INI/CFG files <config-files>`, are
-accessible via the :meth:`~ConsoleApp.get_variable` method.
-
-
-configuration files, sections, variables and options
-----------------------------------------------------
-
-a config file consists of config sections, each section provides config variables and config options to parametrize your
-application at run-time.
-
-.. _config-files:
-
-config files
-^^^^^^^^^^^^
-
-configuration files can be shared between apps or used exclusively by one app. the following file names are recognized
-and loaded automatically on app initialization:
-
-+----------------------------+---------------------------------------------------+
-|  config file               |  used for config variables and options            |
-+============================+===================================================+
-| <any_path_name_and_ext>    |  application/domain specific                      |
-+----------------------------+---------------------------------------------------+
-| <app_name>.ini             |  application specific (read-/write-able)          |
-+----------------------------+---------------------------------------------------+
-| <app_name>.cfg             |  application specific (read-only)                 |
-+----------------------------+---------------------------------------------------+
-| .app_env.cfg               |  application/suite specific (read-only)           |
-+----------------------------+---------------------------------------------------+
-| .sys_env.cfg               |  general system (read-only)                       |
-+----------------------------+---------------------------------------------------+
-| .sys_env<SYS_ENV_ID>.cfg   |  the system with SYS_ID (read-only)               |
-+----------------------------+---------------------------------------------------+
-
-the above table is ordered by the preference to search (priority to determine/get) the value of
-a config variable/option. so the values stored in the domain/app-specific config file will always
-precede/overwrite the values of the system-specific config files. a more detailed documentation
-of the exact search order you find in the doc-string of the :meth:`~ConsoleApp.add_cfg_files` method.
-
-app/domain-specific config files can be specified explicitly, either on initialization of the :class:`ConsoleApp`
-instance via the kwarg :paramref:`~ConsoleApp.__init__.additional_cfg_file`, or by calling the method
-:meth:`~ConsoleApp.add_cfg_files`. they can have any file extension and can be placed into any accessible folder.
-
-all other config files have defined names with a `.ini` or `.cfg` file extension, and get automatically recognized in
-the current working directory, in the user data directory (see :func:`ae.paths.user_data_path`) and in the application
-installation directory.
-
-
-.. _config-sections:
-
-config sections
-^^^^^^^^^^^^^^^
-
-this module is supporting the `config file format <https://en.wikipedia.org/wiki/INI_file>`_ of Pythons built-in
-:class:`~configparser.ConfigParser` class, extended by complex config value types. the following examples show a
-config file with two config sections containing one config option (named `log_file`) and two config variables
-(`configVar1` and `configVar2`):
-
-    [aeOptions]
-    log_file = './logs/your_log_file.log'
-    configVar1 = ['list-element1', ('list-element2-1', 'list-element2-2',), {}]
-
-    [YourSectionName]
-    configVar2 = {'key1': 'value 1', 'key2': 2222, 'key3': datetime.datetime.now()}
-
-.. _config-main-section:
-
-the config section `aeOptions` is the default or main section, storing the fallback values of any pre-defined
-:ref:`command line config option <config-options>` and of some :ref:`config variables <config-variables>`.
-
-
-.. _config-variables:
-
-config variables
-^^^^^^^^^^^^^^^^
-
-to read/fetch the value of a config variable, call the method :meth:`~ConsoleApp.get_variable` with their
-variable and section names.
-
-config variables can store complex data types. in the above example config file, the config variable `configVar1` holds
-a list with 3 items: the first item is a string, the second a tuple, and the third an empty dict.
-the type of the config variable gets automatically detected when you store a config variable value.
-
-a config variable value can be stored into a config file, by calling the :meth:`~ConsoleApp.set_variable` method.
-
-.. note::
-  the value of a config variable stored in a config file can be overwritten by defining an OS environment variable
-  with a name that is equal to the :func:`snake+upper-case converted names <ae.base.env_str>` of the config-section
-  and -variable.
-
-  e.g., declare an OS environment variable with the name `AE_OPTIONS_LOG_FILE` to overwrite the value of the
-  :ref:`pre-defined config option/variable <pre-defined-config-options>` `log_file`.
-
-
-.. _config-options:
-
-config options
-^^^^^^^^^^^^^^
-
-config options are actually config variables which can be specified also as command line option. most config options
-are expecting a value, specified after the option name and a space or an equal character,
-like shown for the ``log_file`` config option in the following example command line:
-
-    $ your_application --log_file='your_new_log_file.log'
-
-config options and their default value are getting defined via the :meth:`~ConsoleApp.add_option` method
-of the main :class:`ConsoleApp` instance. if the fallback/default value you specify in this call is
-either `None` or :data:`~ae.base.UNSET` then the resulting default value will be searched first in the
-OS environment variables and then in the config files, similar like for any other config variable
-(but with the section name fixed to 'aeOptions').
-
-.. hint::
-    the value type of a config option can be fixed on their definition via the :paramref:`~ConsoleApp.add_option.value`
-    argument.
-
-the method :meth:`~ConsoleApp.get_option` determines the value of a config option::
-
-    my_log_file_name = ca.get_option('log_file')
-
-to change the fallback value of a configuration option call the :meth:`~ConsoleApp.set_option`.
-specify `False` to the  :paramref:`~ConsoleApp.set_option.save_to_config` argument for a temporary change of
-the option fallback value.
-
-
-
-.. _pre-defined-config-options:
-
-pre-defined configuration options
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-
-the following config options/variables are pre-defined in the :ref:`main config section <config-main-section>`
-and recognized by :mod:`this module <.console>`, some of them also by the :mod:`ae.core` module/portion:
-
-* `debug_level`: debug logging verbosity level :ref:`config option <config-options>`
-* `force`: :ref:`config option <config-options>` to force the app to not quit on skip-able/ignorable errors.
-* `log_file`: ae logging file name (this is also a :ref:`config option <config-options>` - set-able as command line arg)
-* `logging_params`: :meth:`general ae logging configuration parameters (py and ae logging) <.core.AppBase.init_logging>`
-* `py_logging_params`: `python logging configuration
-  <https://docs.python.org/3.6/library/logging.config.html#logging.config.dictConfig>`_
-* `registered_users`: list of registered user names/ids (extended by calls of :meth:`ConsoleApp.register_user` method)
-* `user_id`: id of the app user (default is the `operating system user name <ae.system.os_user_name>`)
-* `user_specific_cfg_vars`: list of config variables storing an individual value for each registered user (see
-  section :ref:`user-specific-config-variables`)
-
-for more verbose logging, specify either on the command line or in a config file, the config
-option `debug_level` (or as short option `-D`) with a value of 2 (for verbose). the supported config option values are
-documented :data:`here <.core.DEBUG_LEVELS>`.
-
-the `force` command line option (short option `-f`) can be specified multiple times as command line argument to
-skip/ignore multiple errors, that are explicitly checked by calls to the :meth:`ConsoleApp.chk` method.
-
-the value of the pre-defined config option `log_file` specifies the log file path/file_name. also, this option
-can be abbreviated on the command line with the short `-L` option id.
-
-.. note::
-    after an explicit definition of the optional config option `user_id` via :meth:`~ConsoleApp.add_option` it will be
-    automatically used to initialize the :attr:`~ConsoleApp.user_id` attribute.
-
-
-.. _user-specific-config-variables:
-
-user specific config variables
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-
-config variables specified in the set :attr:`~ConsoleApp.user_specific_cfg_vars` get automatically recognized as
-user-specific. override the method :meth`~ConsoleApp._init_default_user_cfg_vars` in your main app instance to define or
-revoke which config variables the app is storing individually for each user.
-
-.. hint::
-    to permit individual sets of user-specific config variables for a user (or group), add the config variable
-    `user_specific_cfg_vars` in the user-specific config file section(s). don't forget in this special case to also add
-    there also this config variable, e.g., as `('aeOptions', 'user_specific_cfg_vars')`.
+console application environment API
+===================================
 """
-# pylint: disable=too-many-lines
 import os
 import datetime
 import sys
@@ -241,7 +23,7 @@ from ae.core import (                                                           
     DEBUG_LEVEL_VERBOSE, DEBUG_LEVELS, main_app_instance, _LOGGER as APP_LOGGER, AppBase)
 
 
-__version__ = '0.3.99'
+__version__ = '0.4.99'
 
 
 USER_NAME_MAX_LEN = 12                          #: maximum length of a `username/id <ae.console.ConsoleApp.user_id>`
@@ -269,29 +51,7 @@ def config_value_string(value: Any) -> str:
 
 
 class ConsoleApp(AppBase):      # pylint: disable=too-many-public-methods,too-many-instance-attributes
-    """ provides command line arguments and options, config options, logging and debugging for your application.
-
-    most applications only need a single instance of this class. each instance is encapsulating a ConfigParser and
-    an ArgumentParser instance. so only apps with threads and different sets of config options for each
-    thread could create a separate instance of this class.
-
-    instance attributes (ordered alphabetically - ignoring underscore characters):
-
-    * :attr:`_arg_parser` ArgumentParser instance.
-    * :attr:`cfg_opt_choices` valid choices for pre-/user-defined options.
-    * :attr:`cfg_opt_eval_vars` additional dynamic variable values that are getting set via
-      the :paramref:`~.ConsoleApp.cfg_opt_eval_vars` argument of the method :meth:`ConsoleApp.__init__`
-      and get then used in the evaluation of :ref:`evaluable config option values <evaluable-literal-formats>`.
-    * :attr:`_cfg_files` iterable of config file names that are getting loaded and parsed (specify
-      additional configuration/INI files via the :paramref:`~ConsoleApp.additional_cfg_files` argument).
-    * :attr:`cfg_options` pre-/user-defined options (dict of :class:`~.literal.Literal` instances defined
-      via :meth:`~ConsoleApp.add_option`).
-    * :attr:`_cfg_opt_val_stripper` callable to strip option values.
-    * :attr:`_cfg_parser` ConfigParser instance.
-    * :attr:`_main_cfg_fnam` main config file name.
-    * :attr:`_main_cfg_mod_time` last modification datetime of the main config file.
-    * :attr:`_parsed_arguments` ArgumentParser.parse_args() return.
-    """
+    """ provides command line arguments and options, config options, logging and debugging for your application. """
     # pylint: disable-next=too-many-arguments,too-many-positional-arguments
     def __init__(self, app_title: str = '', app_name: str = '', app_version: str = '', sys_env_id: str = '',
                  debug_level: int = DEBUG_LEVEL_VERBOSE, multi_threading: bool = False, suppress_stdout: bool = False,
@@ -302,51 +62,33 @@ class ConsoleApp(AppBase):      # pylint: disable=too-many-public-methods,too-ma
 
         :param app_title:               application title/description to set the instance attribute
                                         :attr:`~ae.core.AppBase.app_title`.
-
                                         if not specified, then the docstring of your app's main module will
                                         be used (see :ref:`example <app-title>`).
-
         :param app_name:                application instance name to set the instance attribute
                                         :attr:`~ae.core.AppBase.app_name`.
-
                                         if not specified, then the base name of the main module file name will be used.
-
         :param app_version:             application version string to set the instance attribute
                                         :attr:`~ae.core.AppBase.app_version`.
-
                                         if not specified, then the value of a global variable with the name __version__`
                                         will be used (:ref:`if declared in the actual call stack <app-version>`).
-
         :param sys_env_id:              system environment id to set the instance attribute
                                         :attr:`~ae.core.AppBase.sys_env_id`.
-
                                         this value is also used as a file name suffix to load all
                                         the system config variables in sys_env<suffix>.cfg. pass e.g. 'LIVE'
                                         to init this ConsoleApp instance with config values from sys_envLIVE.cfg.
-
                                         the default value of this argument is an empty string.
-
-                                        .. note::
-                                          if the argument value results as empty string, then the value of the
-                                          optionally defined OS environment variable `AE_OPTIONS_SYS_ENV_ID`
-                                          will be used as default.
-
+                                        if the argument value results as empty string, then the value of the
+                                        optionally defined OS environment variable `AE_OPTIONS_SYS_ENV_ID`
+                                        will be used as default.
         :param debug_level:             default debug level to set the instance property
                                         :attr:`~ae.core.AppBase.debug_level`.
-
                                         the default value of this argument is :data:`~ae.core.DEBUG_LEVEL_DISABLED`.
-
         :param multi_threading:         pass `True` if this instance is used in a multi-threading app.
-
         :param suppress_stdout:         pass `True` (for wsgi apps) to prevent any python print outputs to stdout.
-
         :param cfg_opt_eval_vars:       dict of additional application-specific data values that are used in eval
                                         expressions (e.g., AcuSihotMonitor.ini).
-
         :param additional_cfg_files:    iterable of additional CFG/INI file names (opt. incl. abs/rel. path).
-
         :param cfg_opt_val_stripper:    callable to strip/reformat/normalize the option choices.
-
         :param logging_params:          all other kwargs are interpreted as logging configuration values - the
                                         supported kwargs are all the method kwargs of
                                         :meth:`~.core.AppBase.init_logging`.
@@ -417,23 +159,6 @@ class ConsoleApp(AppBase):      # pylint: disable=too-many-public-methods,too-ma
         :param logging_params:      logging config dict that will be amended with cfg values.
         :return:                    `None` if py logging is active, log file name if ae logging is set in cfg or args
                                     or empty string if no logging got configured in cfg/args.
-
-        the logging configuration can be specified in several alternative places. the precedence
-        on various existing configurations is (the highest precedence first):
-
-        * :ref:`log_file  <pre-defined-config-options>` :ref:`configuration option <config-options>` specifies
-          the name of the used ae log file (will be read after initialisation of this app instance)
-        * `logging_params` :ref:`configuration variable <config-variables>` dict with a `py_logging_params` key
-          to activate python logging
-        * `logging_params` :ref:`configuration variable <config-variables>` dict with the ae log file name
-          in the key `log_file_name`
-        * `py_logging_params` :ref:`configuration variable <config-variables>` to use the python logging module
-        * `log_file` :ref:`configuration variable <config-variables>` specifying ae log file
-        * :paramref:`~_init_logging.logging_params` dict passing the python logging configuration in the
-          key `py_logging_params` to this method
-        * :paramref:`~_init_logging.logging_params` dict passing the ae log file in the logging
-          key `log_file_name` to this method
-
         """
         log_file_name = ""
 
@@ -472,47 +197,6 @@ class ConsoleApp(AppBase):      # pylint: disable=too-many-public-methods,too-ma
 
         :param additional_cfg_files:    domain/app-specific config file names to be defined/registered additionally.
         :return:                        empty string on success else line-separated list of the error message texts.
-
-        underneath the search order of the config files variable value - the first found one will be returned:
-
-        #. the domain/app-specific :ref:`config files <config-files>` added in your app code by this method. these files
-           will be searched for the config option value in reversed order - so the last added
-           :ref:`config file <config-files>` will be the first one where the config value will be searched.
-        #. :ref:`config files <config-files>` added via :paramref:`~ConsoleApp.additional_cfg_files` argument of
-           :meth:`ConsoleApp.__init__` (searched in the reversed order).
-        #. <app_name>.INI file in the <app_dir>
-        #. <app_name>.CFG file in the <app_dir>
-        #. <app_name>.INI file in the <usr_dir>
-        #. <app_name>.CFG file in the <usr_dir>
-        #. <app_name>.INI file in the <cwd>
-        #. <app_name>.CFG file in the <cwd>
-        #. .sys_env.cfg in the <app_dir>
-        #. .sys_env<sys_env_id>.cfg in the <app_dir>
-        #. .app_env.cfg in the <app_dir>
-        #. .sys_env.cfg in the <usr_dir>
-        #. .sys_env<sys_env_id>.cfg in the <usr_dir>
-        #. .app_env.cfg in the <usr_dir>
-        #. .sys_env.cfg in the <cwd>
-        #. .sys_env<sys_env_id>.cfg in the <cwd>
-        #. .app_env.cfg in the <cwd>
-        #. .sys_env.cfg in the parent folder of the <cwd>
-        #. .sys_env<sys_env_id>.cfg in the parent folder of the <cwd>
-        #. .app_env.cfg in the parent folder of the <cwd>
-        #. .sys_env.cfg in the parent folder of the parent folder of the <cwd>
-        #. .sys_env<sys_env_id>.cfg in the parent folder of the parent folder of the <cwd>
-        #. .app_env.cfg in the parent folder of the parent folder of the <cwd>
-        #. value argument passed into the add_option() method call (defining the option)
-        #. default_value argument passed into this method (only if the method :class:`~ConsoleApp.add_option` didn't
-           get called)
-
-        **legend of the placeholders in the above search order lists** (see also :data:`ae.paths.PATH_PLACEHOLDERS`):
-
-        * *<cwd>* is the current working directory of your application (determined with :func:`os.getcwd`)
-        * *<app_name>* is the base app name without extension of your main Python code file.
-        * *<app_dir>* is the application data directory (APPDATA/<app_name> in Windows, ~/.config/<app_name> in Linux).
-        * *<usr_dir>* is the user data directory (APPDATA in Windows, ~/.config in Linux).
-        * *<sys_env_id>* is the specified argument of :meth:`ConsoleApp.__init__`.
-
         """
         std_search_paths = ("{cwd}", "{usr}", "{ado}", )    # reversed - latter config file var overwrites former
         coll = Collector(main_app_name=self.app_name)
@@ -603,28 +287,9 @@ class ConsoleApp(AppBase):      # pylint: disable=too-many-public-methods,too-ma
         :param cfg_parser:      optional ConfigParser instance to use (def= :attr:`~ConsoleApp._cfg_parser`).
         :param value_type:      optional type of the config value. only used for :ref:`config-variables` and
                                 ignored for :ref:`config-options`.
-        :return:                variable value which will be searched in the :ref:`config-options`, the OS environment
-                                and in the :ref:`config-variables` in the following order and manner:
-
-                                * **config option** with a name equal to the :paramref:`~get_variable.name` argument
-                                  (only if the passed :paramref:`~get_variable.section` value is either empty,
-                                  `None` or equal to 'aeOptions'). if the default value of a config option
-                                  (specified in the :meth:`~ConsoleApp.add_option` call to define it) is either `None`,
-                                  :data:`~ae.base.UNSET` or an empty string then the value will be searched in the
-                                  OS environment and the config files.
-                                * **user-specific OS environment variable** with a matching name, compiled from
-                                  (1) the :paramref:`~get_variable.section` argument, (2) the string 'usr_id',
-                                  (3) the :attr:`~ConsoleApp.user_id` and (4) :paramref:`~get_variable.name` argument,
-                                  and all four parts concatenated with an underscore character, and normalized by
-                                  the :func:`~ae.base.env_str` function called with a `True` value for their
-                                  :paramref:`~ae.base.env_str.convert_name` argument.
-                                * **OS environment variable** matching a :func:`~ae.base.env_str`-normalized
-                                  name, compiled from the arguments (1) the :paramref:`~get_variable.section` and
-                                  (2) the :paramref:`~get_variable.name`,
-                                * **config file variable** with a name and section equal to the values passed into
-                                  the :paramref:`~get_variable.name` and :paramref:`~get_variable.section` arguments.
-
-                                if no variable value could be found, then a `None` value will be returned.
+        :return:                variable value which will be searched in the :ref:`config-options`, the OS environment,
+                                and the :ref:`config-variables` - see section :ref:`config-variable-value-preferences`
+                                for details. if no variable value could be found, then a `None` value will be returned.
         """
         val = None
         section = section or 'aeOptions'
@@ -649,24 +314,20 @@ class ConsoleApp(AppBase):      # pylint: disable=too-many-public-methods,too-ma
 
         return val
 
-    # pylint: disable-next=too-many-arguments,too-many-positional-arguments
     def set_variable(self, name: str, value: Any, cfg_fnam: str | None = None, section: str | None = None,
                      old_name: str = '') -> str:
         """ change the value of a :ref:`config variable <config-variables>` and if exists, the related config option.
 
-        if the passed string in :paramref:`~set_variable.name` is the id of a defined
-        :ref:`config option <config-options>` and :paramref:`~set_variable.section` is either empty or
-        equal to the value of 'aeOptions' then the value of this
-        config option will be changed too.
-
-        if the section does not exist, it will be created (in a contrary to Pythons ConfigParser).
-
-        :param name:            name/option_id of the config value to set.
+        :param name:            name/option_id of the config value to set. if the passed string is the id of a defined
+                                :ref:`config option <config-options>` and the :paramref:`~set_variable.section`
+                                argument is either empty or equal to the value of 'aeOptions', then the value of this
+                                config option will be changed too.
         :param value:           value to assign to the config value, specified by the
                                 :paramref:`~set_variable.name` argument.
         :param cfg_fnam:        file name (def= :attr:`~ConsoleApp._main_cfg_fnam`) to save the new option value to.
         :param section:         name of the :ref:`config section <config-sections>`. defaulting to the app options
-                                section ('aeOptions') if not specified or if `None` or empty string passed.
+                                section ('aeOptions') if not specified or if `None` or empty string passed. if the
+                                section does not exist, it will be created (in a contrary to Pythons ConfigParser).
         :param old_name:        old name/option_id that has to be removed (used to rename config option name/key).
         :return:                empty string on success else error message text.
         """
@@ -697,9 +358,8 @@ class ConsoleApp(AppBase):      # pylint: disable=too-many-public-methods,too-ma
                     cfg_parser.write(configfile)
 
                 # refresh self._config_parser cache in case the written var is in one of our already loaded config files
-                # while keeping the initially modified date untouched
-                self.load_cfg_files(config_modified=False)
-                self.load_user_cfg()  # reload in case a user config variable got changed
+                self.load_cfg_files(config_modified=False)          # while keeping the modified date untouched
+                self.load_user_cfg()                                # reload in case a user config variable got changed
 
             except Exception as ex:                                 # pylint: disable=broad-except
                 err_msg = msg + f"exception: {ex}"
@@ -737,14 +397,9 @@ class ConsoleApp(AppBase):      # pylint: disable=too-many-public-methods,too-ma
         return err_msg
 
     def add_argument(self, *args, **kwargs):
-        """ define a new command line argument.
-
-        original/underlying args/kwargs of :class:`argparse.ArgumentParser` are used - please see the
-        description/definition of :meth:`~argparse.ArgumentParser.add_argument`.
-        """
+        """ define a new command line argument, using the method args/kwargs of :class:`argparse.ArgumentParser`. """
         # ### THIS METHOD DEF GOT CODED HERE ONLY FOR SPHINX DOCUMENTATION BUILD PURPOSES ###
         # this method gets never called because it gets overwritten with self._arg_parser.add_argument in __init__().
-        # self._arg_parser.add_argument(*args, **kwargs)  # pragma: no cover - will never be executed
 
     def get_argument(self, name: str) -> Any:
         """ determine the command line parameter value.
@@ -781,11 +436,6 @@ class ConsoleApp(AppBase):      # pylint: disable=too-many-public-methods,too-ma
         :param choices:     optional list of valid option values (default=allow all values).
         :param multiple:    pass `True` if the option can be added multiple times to the command line (default=`False`).
         :param add_kwargs:  additional kwargs to be passed onto :meth:`ArgsParser.add_argument`.
-
-        .. hint::
-            the value of a config option can be of any type and gets represented by an instance of the
-            :class:`~.literal.Literal` class. supported value types and literals are documented
-            :attr:`here <.literal.Literal.value>`.
         """
         if self._parsed_arguments:
             self._parsed_arguments = None        # request (re-)parsing of command line args
@@ -794,8 +444,7 @@ class ConsoleApp(AppBase):      # pylint: disable=too-many-public-methods,too-ma
             short_opt = name[0]
 
         name_or_flags = []
-        if short_opt and len(short_opt) == 1:
-            # noinspection PyTypeChecker
+        if isinstance(short_opt, str) and len(short_opt) == 1:
             short_opt = '-' + short_opt
             # noinspection PyProtectedMember # pylint: disable-next=protected-access
             assert short_opt not in self._arg_parser._option_string_actions, f"short_opt {short_opt} already exists"
@@ -890,7 +539,6 @@ class ConsoleApp(AppBase):      # pylint: disable=too-many-public-methods,too-ma
                             given_value = self._cfg_opt_val_stripper(given_value)
                         allowed_values = self.cfg_opt_choices[name]
                         if given_value not in allowed_values:
-                            # noinspection PyStringConversionWithoutDunderMethod
                             raise ArgumentError(None, f"'{name}' option has wrong {given_value=}; {allowed_values=}")
         except (ArgumentError, ) as ex:    # pylint: disable=broad-exception-caught
             self.show_parse_error_and_exit(str(ex))
@@ -1091,7 +739,7 @@ class ConsoleApp(AppBase):      # pylint: disable=too-many-public-methods,too-ma
         :param error_message:   optional shutdown error message.
         :param timeout:         optional timeout float value in seconds used for the thread termination/joining, for the
                                 shutdowns of the app/sub-app instances and for the acquisition of the threading locks of
-                                :data:`the ae log file <log_file_lock>` and the :data:`app instances <app_inst_lock>`.
+                                :data:`the ae log file <.log_file_lock>` and the :data:`app instances <.app_inst_lock>`.
         """
         if exit_code is not None and 1 <= exit_code <= 9:
             self.show_help()

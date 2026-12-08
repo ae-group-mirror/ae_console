@@ -1,7 +1,5 @@
 ae_base
+ae_literal
 ae_system
 ae_paths
 ae_core
-ae_literal
-# jnius (including Cython) is only needed on Android OS.
-pyjnius
