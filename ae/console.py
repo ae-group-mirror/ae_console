@@ -23,7 +23,7 @@ from ae.core import (                                                           
     DEBUG_LEVEL_VERBOSE, DEBUG_LEVELS, main_app_instance, _LOGGER as APP_LOGGER, AppBase)
 
 
-__version__ = '0.4.99'
+__version__ = '0.4.100'
 
 
 USER_NAME_MAX_LEN = 12                          #: maximum length of a `username/id <ae.console.ConsoleApp.user_id>`
