@@ -1,5 +1,5 @@
-# THIS FILE IS EXCLUSIVELY MAINTAINED by the project aedev.project_tpls v0.4.109
-""" setup of ae namespace /home/andi/src/ae_console portion console: . """
+# THIS FILE IS EXCLUSIVELY MAINTAINED by the project aedev.project_tpls v0.4.110
+""" setup of ae namespace module portion console: console application environment API. """
 import pathlib
 import sys
 from typing import Any
@@ -21,7 +21,7 @@ setup_kwargs: dict[str, Any] = {
         'Topic :: Software Development :: Libraries :: Python Modules',
         'Typing :: Typed',
     ],
-    'description': 'ae namespace /home/andi/src/ae_console portion console: ',
+    'description': 'ae namespace module portion console: console application environment API',
     'extras_require': {
         'dev': [
             'ae_ae',
@@ -78,7 +78,7 @@ setup_kwargs: dict[str, Any] = {
     },
     'python_requires': '>=3.12',
     'url': 'https://gitlab.com/ae-group/ae_console',
-    'version': '0.4.99',
+    'version': '0.4.100',
     'zip_safe': True,
 }
 
